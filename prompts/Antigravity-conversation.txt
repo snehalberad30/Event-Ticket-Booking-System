@@ -1,0 +1,70 @@
+All 7 phases of EventHub (Event Ticket Booking System) are complete, verified, and committed locally on branch master (not pushed to GitHub).
+
+Phase Summary & Genuine TDD Progression
+Phase 1 — Initial Setup & Environment: Created the initial commit (7ca8d13), configured backend/requirements.txt, backend/pytest.ini, .env.example, and set up backend/.venv (752f372).
+Phase 2 — Database & Authentication (TDD): Wrote failing auth/DB tests in backend/tests/test_auth.py and backend/tests/conftest.py (f11e515), then implemented models.py, database.py, security.py, dependencies.py, routers/auth.py, and create_admin.py (e00cc00).
+Phase 3 — Event Management & Search (TDD): Wrote failing event tests in backend/tests/test_events.py (13677b0), then implemented routers/events.py with admin CRUD, duplicate event_code guards, upcoming filtering, multi-filter search, and soft-delete history preservation (f96475c).
+Phase 4 — Ticket Booking, Cancellation & Add-Seats (TDD): Wrote failing booking/concurrency tests in backend/tests/test_bookings.py (f65f7db), then implemented atomic booking/add-seats in routers/events.py and booking history/cancellation in routers/bookings.py (d862ce0). Added failing edge-case & seed tests in backend/tests/test_edge_cases.py (b5a3fd3) and implemented seed_data.py (59bdd1b).
+Phase 5 — Responsive React Frontend: Built EventHub with Vite, React Router, and Tailwind CSS in frontend/src/App.jsx, frontend/src/api/client.js, frontend/src/context/AuthContext.jsx, LoginPage.jsx, RegisterPage.jsx, EventsDashboardPage.jsx, MyBookingsPage.jsx, AdminDashboardPage.jsx, and workflow tests in App.test.jsx (bd2d599).
+Phase 6 — Integration & Verification: Verified real FastAPI + SQLite persistence across server restart, verified live React + FastAPI end-to-end workflows and mobile responsiveness (390x844) in the browser, and captured real UI screenshots.
+Phase 7 — Documentation & Reports: Generated real test/coverage reports in reports/, updated README.md with all required sections including ## My AI Usage, and committed deliverables (a747ec6).
+Requirement-by-Requirement Compliance Checklist
+Requirement	Status	Verification / Location
+11 mandatory REST API endpoints	Verified	auth.py, events.py, bookings.py
+Secure JWT auth & bcrypt hashing	Verified	security.py, dependencies.py, test_auth.py
+Public registration blocks admin role + CLI admin creation	Verified	POST /api/auth/register hardcodes "user"; create_admin.py
+Persistent SQLite DB with constraints & UTC handling	Verified	database.py, models.py (UTCDateTime, Numeric(10,2), FKs)
+All business rules (whole-number seats, historical price, owner-only cancel, soft-delete, concurrency)	Verified	events.py, bookings.py, test_bookings.py
+Search filters (name, venue, category, date range, price range, combined)	Verified	GET /api/events/search, test_events.py, test_edge_cases.py
+Backend >= 90% coverage target	Verified	93% measured coverage across 29 passing tests
+Responsive React + Tailwind frontend (Register, Login, Events, My Bookings, Admin)	Verified	frontend/src/pages/*, Vitest workflow tests, live browser check
+Persistence across server restart	Verified	Live uvicorn stop/restart check against persistent SQLite file
+Reports & real screenshots	Verified	reports/, screenshots/
+README.md with exact My AI Usage section & .env.example	Verified	README.md, .env.example
+Genuine Red-Green-Refactor Git commits with AI co-author trailers	Verified	12 commits on master, clean working tree
+Complete raw AI conversation exports in prompts/	Manual Action Needed	prompts/README.md created; export/save raw ChatGPT & Antigravity logs
+Final Measured Test Results
+Backend (pytest --cov=app --cov-report=term-missing): 29 passed, 0 failed (43.81s), 93% coverage (509 statements, 36 missed). Reports saved in:
+reports/backend-test-report.txt
+reports/backend-junit.xml
+reports/backend-coverage.xml
+Frontend (npm test via Vitest): 4 passed, 0 failed (12.31s). Report saved in reports/frontend-test-report.txt.
+Frontend Production Build (npm run build): Passed cleanly (dist/index.html, CSS, and JS bundles generated in 9.95s).
+Live Browser E2E Verification (http://127.0.0.1:5173): Passed registration, login, search/reset, ticket booking with seat decrement (120 -> 118), booking cancellation with confirmation modal and seat restoration (118 -> 120), admin login + seat addition (120 -> 125), and mobile responsiveness (390x844) with zero console errors. Captured screenshots:
+screenshots/events-dashboard.png
+screenshots/admin-dashboard.png
+screenshots/mobile-events-dashboard.png
+Git Commit History (git log --oneline)
+text
+a747ec6 docs: add comprehensive README, test reports, and UI screenshots
+bd2d599 feat: implement responsive React frontend for EventHub
+59bdd1b feat: add idempotent sample future events seed script (TDD green)
+b5a3fd3 test: add failing seed script and edge-case validation tests (TDD red)
+d862ce0 feat: implement ticket booking, cancellation, and add-seats endpoints (TDD green)
+f65f7db test: add failing booking, cancellation, add-seats, and concurrency tests (TDD red)
+f96475c feat: implement event management and search endpoints (TDD green)
+13677b0 test: add failing event management and search tests (TDD red)
+e00cc00 feat: implement database models, JWT security, and auth endpoints (TDD green)
+f11e515 test: add failing database and authentication tests (TDD red)
+752f372 chore: configure backend dependencies, pytest, and env template
+7ca8d13 chore: initialize project repository and basic folder structure
+How to Start the Application Locally
+Create .env from template (from repo root):
+powershell
+Copy-Item .env.example .env
+(Update JWT_SECRET_KEY in .env with a strong random string.)
+Create an Admin & Seed Sample Events (from backend/):
+powershell
+.\.venv\Scripts\python.exe -m app.create_admin --name "Your Name" --email "admin@example.com"
+.\.venv\Scripts\python.exe -m app.seed_data
+Start the Backend Server (from backend/):
+powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+Start the Frontend Dev Server (in a second terminal, from frontend/):
+powershell
+npm run dev
+Open http://127.0.0.1:5173 in your browser.
+Remaining Manual Tasks Before Submission
+Save Complete AI Conversation Exports in prompts/: Export and save the unedited copies of your ChatGPT and Google Antigravity conversations into prompts/ (automated export is not available via tool calls).
+Complete Candidate Review in README.md: Review the generated code, run the app locally yourself, and fill in the [Candidate Review Required] bullet in the ## My AI Usage section of README.md.
+Commit Prompt Exports & Push to GitHub: Once you add your conversation exports and review notes, commit them, push to your GitHub repository, and submit your assessment form.

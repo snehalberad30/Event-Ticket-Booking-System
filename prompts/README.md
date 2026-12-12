@@ -1,7 +1,10 @@
-# AI Conversation History
+# \*\*Candidate Reflection:\*\* I used ChatGPT to understand the assessment requirements, plan the project structure, and prepare development prompts. I used Google Antigravity to assist with implementation, test-driven development, debugging, and documentation.
 
-This folder is reserved for preserving complete, unedited AI conversation exports for the Event Ticket Booking System assessment.
+# 
 
-Please save the full exported conversations from:
-- **ChatGPT** (planning and prompt preparation)
-- **Google Antigravity** (coding, TDD, debugging, and verification)
+# I reviewed the reported test results, which show 29 passing backend tests, 4 passing frontend tests, and 93% backend code coverage. This project helped me understand how frontend, backend, database, authentication, and ticket booking workflows work together.
+
+# 
+
+# I learned the importance of writing tests before implementation, validating business rules, maintaining meaningful Git commits, and verifying AI-generated output rather than accepting it blindly.
+

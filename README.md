@@ -283,4 +283,8 @@ All results below were directly observed from running the test suites and build 
 - **How AI Impacted the Workflow:**
   - Enabled rapid iteration through strict Red-Green-Refactor TDD cycles with frequent Git commits and immediate verification of every business rule, UI flow, and edge case.
 - **What Was Reviewed and Verified by the Candidate:**
-  - *[Candidate Review Required before submission: Please review the generated backend/frontend code, inspect the test reports and Git history, run the app locally yourself, and update this bullet with the specific checks and files you personally reviewed and tested.]*
+  - *- I personally ran the frontend and backend servers on my local machine.
+- I manually verified user registration, login, upcoming events, ticket booking, booking history, and ticket cancellation.
+- I encountered a backend connection issue and resolved it by restarting the backend server. I also loaded six sample events into the database using the seed script.
+- I reviewed the reported automated test results: 29 passing backend tests, 4 passing frontend tests, and 93% backend code coverage.
+- AI assisted me with project planning, implementation, testing, debugging, and documentation. This project helped me understand the full-stack development workflow and the importance of testing AI-generated functionality.
