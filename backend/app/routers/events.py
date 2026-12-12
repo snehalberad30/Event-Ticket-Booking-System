@@ -1,13 +1,14 @@
 from datetime import datetime, time, timezone
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session
+from sqlalchemy import update
+from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
 from app.dependencies import get_current_user, require_admin
-from app.models import Event, User, ensure_utc
-from app.schemas import EventCreate, EventResponse, EventUpdate
+from app.models import Booking, Event, User, ensure_utc
+from app.schemas import AddSeatsRequest, BookingCreate, BookingResponse, EventCreate, EventResponse, EventUpdate
 
 router = APIRouter(prefix="/api/events", tags=["Events"])
 
@@ -172,3 +173,92 @@ def delete_event(
     event.deleted_at = datetime.now(timezone.utc)
     db.commit()
     return {"detail": "Event deleted successfully."}
+
+
+@router.post("/{event_id}/book", response_model=BookingResponse, status_code=status.HTTP_201_CREATED)
+def book_event_tickets(
+    event_id: int,
+    payload: BookingCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Atomically book tickets for an upcoming event."""
+    now_utc = datetime.now(timezone.utc)
+    event = _get_active_event_or_404(db, event_id)
+
+    if event.event_datetime <= now_utc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot book tickets for a past or already-started event.",
+        )
+
+    result = db.execute(
+        update(Event)
+        .where(
+            Event.id == event_id,
+            Event.is_deleted.is_(False),
+            Event.event_datetime > now_utc,
+            Event.available_seats >= payload.num_tickets,
+        )
+        .values(available_seats=Event.available_seats - payload.num_tickets)
+    )
+
+    if result.rowcount == 0:
+        db.rollback()
+        refreshed = _get_active_event_or_404(db, event_id)
+        if refreshed.event_datetime <= datetime.now(timezone.utc):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot book tickets for a past or already-started event.",
+            )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Not enough available seats. Only {refreshed.available_seats} seat(s) left.",
+        )
+
+    db.refresh(event)
+    unit_price = Decimal(str(event.ticket_price))
+    total_price = (unit_price * payload.num_tickets).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+
+    booking = Booking(
+        user_id=current_user.id,
+        event_id=event.id,
+        num_tickets=payload.num_tickets,
+        total_price=total_price,
+        status="confirmed",
+    )
+    db.add(booking)
+    db.commit()
+
+    return (
+        db.query(Booking)
+        .options(joinedload(Booking.event))
+        .filter(Booking.id == booking.id)
+        .one()
+    )
+
+
+@router.post("/{event_id}/add-seats", response_model=EventResponse)
+def add_event_seats(
+    event_id: int,
+    payload: AddSeatsRequest,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    """Atomically add seats to an active event (Admin only)."""
+    result = db.execute(
+        update(Event)
+        .where(Event.id == event_id, Event.is_deleted.is_(False))
+        .values(available_seats=Event.available_seats + payload.seats)
+    )
+    if result.rowcount == 0:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found.",
+        )
+
+    db.commit()
+    return db.get(Event, event_id)

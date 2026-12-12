@@ -15,13 +15,14 @@ def test_db_engine(tmp_path):
     db_file = tmp_path / "test_eventhub.db"
     engine = create_engine(
         f"sqlite:///{db_file}",
-        connect_args={"check_same_thread": False},
+        connect_args={"check_same_thread": False, "timeout": 15},
     )
 
     @event.listens_for(engine, "connect")
     def enable_sqlite_foreign_keys(dbapi_connection, connection_record):
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA busy_timeout=5000")
         cursor.close()
 
     Base.metadata.create_all(bind=engine)

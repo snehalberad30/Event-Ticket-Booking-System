@@ -156,3 +156,52 @@ class EventResponse(BaseModel):
     @field_serializer("ticket_price")
     def serialize_price(self, value: Decimal) -> float:
         return float(value)
+
+
+def _validate_positive_whole_number(value: object, field_label: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"{field_label} must be a whole number.")
+    if value < 1:
+        raise ValueError(f"{field_label} must be at least 1.")
+    return value
+
+
+class BookingCreate(BaseModel):
+    """Payload for booking event tickets."""
+
+    num_tickets: int
+
+    @field_validator("num_tickets", mode="before")
+    @classmethod
+    def validate_num_tickets(cls, value: object) -> int:
+        return _validate_positive_whole_number(value, "Ticket count")
+
+
+class AddSeatsRequest(BaseModel):
+    """Payload for adding seats to an event."""
+
+    seats: int
+
+    @field_validator("seats", mode="before")
+    @classmethod
+    def validate_seats(cls, value: object) -> int:
+        return _validate_positive_whole_number(value, "Added seats")
+
+
+class BookingResponse(BaseModel):
+    """Booking record returned to the authenticated owner."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    event_id: int
+    num_tickets: int
+    total_price: Decimal
+    booking_datetime: datetime
+    status: str
+    event: EventResponse
+
+    @field_serializer("total_price")
+    def serialize_total_price(self, value: Decimal) -> float:
+        return float(value)
