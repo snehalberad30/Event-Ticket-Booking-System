@@ -1,6 +1,20 @@
 from datetime import datetime
+from decimal import Decimal, ROUND_HALF_UP
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_serializer, field_validator
+
+from app.models import ensure_utc
+
+
+def _strip_non_blank(value: str, field_label: str) -> str:
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError(f"{field_label} cannot be blank.")
+    return stripped
+
+
+def _quantize_money(value: Decimal) -> Decimal:
+    return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 class UserCreate(BaseModel):
@@ -13,10 +27,7 @@ class UserCreate(BaseModel):
     @field_validator("name")
     @classmethod
     def validate_non_blank_name(cls, value: str) -> str:
-        stripped = value.strip()
-        if not stripped:
-            raise ValueError("Name cannot be blank.")
-        return stripped
+        return _strip_non_blank(value, "Name")
 
     @field_validator("email")
     @classmethod
@@ -54,3 +65,94 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
+
+
+class EventCreate(BaseModel):
+    """Payload for creating a new event."""
+
+    event_code: str = Field(..., min_length=1, max_length=50)
+    name: str = Field(..., min_length=1, max_length=200)
+    venue: str = Field(..., min_length=1, max_length=200)
+    category: str = Field(..., min_length=1, max_length=100)
+    event_datetime: datetime
+    ticket_price: Decimal = Field(..., ge=0)
+    available_seats: int = Field(..., ge=0)
+
+    @field_validator("event_code")
+    @classmethod
+    def normalize_event_code(cls, value: str) -> str:
+        return _strip_non_blank(value, "Event code").upper()
+
+    @field_validator("name", "venue", "category")
+    @classmethod
+    def validate_text_fields(cls, value: str, info) -> str:
+        return _strip_non_blank(value, info.field_name.capitalize())
+
+    @field_validator("event_datetime")
+    @classmethod
+    def normalize_datetime(cls, value: datetime) -> datetime:
+        return ensure_utc(value)
+
+    @field_validator("ticket_price")
+    @classmethod
+    def normalize_price(cls, value: Decimal) -> Decimal:
+        return _quantize_money(value)
+
+
+class EventUpdate(BaseModel):
+    """Payload for updating an existing event."""
+
+    event_code: str | None = Field(default=None, min_length=1, max_length=50)
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    venue: str | None = Field(default=None, min_length=1, max_length=200)
+    category: str | None = Field(default=None, min_length=1, max_length=100)
+    event_datetime: datetime | None = None
+    ticket_price: Decimal | None = Field(default=None, ge=0)
+    available_seats: int | None = Field(default=None, ge=0)
+
+    @field_validator("event_code")
+    @classmethod
+    def normalize_event_code(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return _strip_non_blank(value, "Event code").upper()
+
+    @field_validator("name", "venue", "category")
+    @classmethod
+    def validate_text_fields(cls, value: str | None, info) -> str | None:
+        if value is None:
+            return None
+        return _strip_non_blank(value, info.field_name.capitalize())
+
+    @field_validator("event_datetime")
+    @classmethod
+    def normalize_datetime(cls, value: datetime | None) -> datetime | None:
+        if value is None:
+            return None
+        return ensure_utc(value)
+
+    @field_validator("ticket_price")
+    @classmethod
+    def normalize_price(cls, value: Decimal | None) -> Decimal | None:
+        if value is None:
+            return None
+        return _quantize_money(value)
+
+
+class EventResponse(BaseModel):
+    """Public event representation."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event_code: str
+    name: str
+    venue: str
+    category: str
+    event_datetime: datetime
+    ticket_price: Decimal
+    available_seats: int
+
+    @field_serializer("ticket_price")
+    def serialize_price(self, value: Decimal) -> float:
+        return float(value)
