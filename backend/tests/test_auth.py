@@ -175,14 +175,14 @@ def test_create_admin_user_and_login(client, db_session):
     admin = create_admin_user(
         db_session,
         name="Site Admin",
-        email="admin@eventhub.local",
+        email="admin@eventhub.com",
         password="AdminStrongPassword123",
     )
     assert admin.role == "admin"
 
     login_resp = client.post(
         "/api/auth/login",
-        json={"email": "admin@eventhub.local", "password": "AdminStrongPassword123"},
+        json={"email": "admin@eventhub.com", "password": "AdminStrongPassword123"},
     )
     assert login_resp.status_code == 200
     token = login_resp.json()["access_token"]
